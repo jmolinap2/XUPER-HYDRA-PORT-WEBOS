@@ -1,10 +1,10 @@
 {
-  "version": "3.1.116",
+  "version": "3.1.121",
   "name": "XuperTV",
   "minWebos": "1.0.0",
-  "ipkUrl": "https://github.com/cristianco7/XUPER-HYDRA-PORT-WEBOS/releases/download/v3.1.116/com.webosflux.xuptertv.fidelity_3.1.116_all.ipk",
-  "sha256": "417832a5f1b66fbb7565470b99eefcf360657ae5f44b7a9553aad2a3c16ded6f",
-  "changelog": "v3.1.116: (1) Modo Fluido ya no vuelve solo a Modo Normal a los pocos segundos en televisores webOS 4 en adelante: el relay ahora arranca directamente en MPEG-TS, el mismo formato que ya usa Modo Normal en esa TV, en lugar de fMP4 con HEVC que el decodificador rechazaba a los 2 o 3 segundos. Las TVs webOS 1, 2 y 3 conservan fMP4 porque su pipeline nativo no demuxa TS crudo. (2) Si el decodificador rechaza el formato elegido, la app reintenta el mismo relay en el otro contenedor antes de rendirse; antes el reintento solo existia en un sentido y no cubria el arranque en TS. (3) Si Modo Fluido se detiene, el motivo queda visible en pantalla con el contenedor, el ancho, los cuadros y los bytes de video decodificados, ademas de seguir en Diagnostico. Incluye todo lo de 3.1.115: reintento de formato, contador de cuadros roto y caratulas por el proxy DoH.",
+  "ipkUrl": "https://github.com/cristianco7/XUPER-HYDRA-PORT-WEBOS/releases/download/v3.1.121/com.webosflux.xuptertv.fidelity_3.1.121_all.ipk",
+  "sha256": "f0d95c334859182e566ee7aa9fb7eb33a03e66d903e66e5df69dbb1264fc1575",
+  "changelog": "Adaptador para fuentes autorizadas de NuvTune por película, temporada y episodio.",
   "releaseDate": "2026-12-09",
-  "releasedAt": "2026-12-09T00:00:00Z"
+  "releasedAt": "2026-12-09T05:00:00Z"
 }

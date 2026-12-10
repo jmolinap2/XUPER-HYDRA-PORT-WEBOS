@@ -1595,6 +1595,7 @@ div, section, span { outline: none; }
   color: #ffffff;
 }
 .search-hot-total span { color: #f0c27a; font-weight: bold; }
+.search-hot-refresh.search-added { left: 550px; width: 280px; }
 .search-grid { position: absolute; left: 63px; top: 184px; width: 1260px; height: 868px; }
 
 .search-results { position: absolute; left: 600px; top: 0; width: 1320px; height: 1080px; display: none; overflow-y: auto; overflow-x: hidden; }
@@ -1625,6 +1626,15 @@ div, section, span { outline: none; }
 .search-suggestions.is-active {
   display: flex;
 }
+.search-recent { top: 120px; }
+.search-recent .search-sug-chip { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.search-sort { position: absolute; top: 44px; right: 62px; z-index: 1; }
+.search-results .search-nav { padding-right: 280px; box-sizing: border-box; }
+.search-added-filters { display: none; position: absolute; left: 63px; top: 44px; z-index: 1; }
+.is-added-catalog .search-added-filters { display: block; }
+.is-added-catalog .search-nav { top: 108px; padding-right: 0; text-align: left; }
+.is-added-catalog .search-empty-hint { display: none; }
+.search-added-filters [aria-pressed="true"] { border-color: #e50914 !important; }
 .search-suggestions::-webkit-scrollbar { display: none; }
 .search-sug-label {
   font-size: 26px;
@@ -1665,6 +1675,16 @@ div, section, span { outline: none; }
 
 .search-cell { position: absolute; width: 246px; height: 437px; }
 .search-cell .poster { position: absolute; left: 0; top: 0; width: 222px; height: 329px; }
+.nuvtune-catalog-label {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #232f46;
+  color: #fff;
+  font-size: 19px;
+}
 .search-cell .s-name {
   position: absolute;
   left: 0; width: 222px; top: 339px;

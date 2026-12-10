@@ -1,6 +1,6 @@
 !(function () {
   "use strict";
-  var APP_VERSION = "3.1.116";
+  var APP_VERSION = "3.1.121";
   window.APP_VERSION = APP_VERSION;
   /* Iconos vectoriales inline: las fuentes de las TV webOS no incluyen
      glifos ★ ☆ ▶ ⚙ ➕ ni emoji, por eso se dibujan en SVG. */
@@ -623,7 +623,7 @@
             }
           }
         }
-        ce && (_a(), X.searchQuery && Pa());
+        ce && (_a(), (X.searchQuery || X.browseAddedCatalog) && Pa());
         X.detail && Ca(X.detail);
       })(),
       renderCatalogFeedback(),
@@ -2231,6 +2231,7 @@
           if ("detail" !== X.screen) {
             if ("section" === X.screen) return void closeSection();
             if ("search" === X.screen) {
+              if (X.browseAddedCatalog) return void closeAddedCatalog();
               try { if (me && me.blur) me.blur(); } catch (err) { }
               try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (err) { }
               Da();
@@ -2421,6 +2422,7 @@
       e.stopPropagation && e.stopPropagation();
       try { if (me && me.blur) me.blur(); } catch (err) { }
       try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (err) { }
+      if (X.browseAddedCatalog) return void closeAddedCatalog();
       Da();
       var sRet = X.searchReturn;
       X.searchReturn = null;
@@ -7788,7 +7790,7 @@
     me = e("input", "kb-edit focusable");
     me.type = "text";
     me.id = "kb-edit-input";
-    me.placeholder = "Buscar películas, series, actores…";
+    me.placeholder = "Buscar en XuperTV y NuvTune…";
     me.autocomplete = "off";
     me.spellcheck = !1;
     me.readOnly = !0;
@@ -7803,6 +7805,7 @@
       var k = e.keyCode || e.which;
       if (13 === k) {
         try { me.blur(); } catch (err) { }
+        rememberSearch(X.searchQuery);
         Pa();
         var res = ot(he) || (t("search-suggestions") && ot(t("search-suggestions")));
         if (res) rt(res);
@@ -7812,6 +7815,7 @@
     me._activate = function () {
       rt(me);
       if (X.searchQuery && X.searchQuery.trim().length > 0) {
+        rememberSearch(X.searchQuery);
         Pa();
         var res = ot(he) || (t("search-suggestions") && ot(t("search-suggestions")));
         if (res) rt(res);
@@ -7832,7 +7836,11 @@
         }
       }
       if ("right" === dir) {
-        var rightTarget = (pe && pe.querySelector(".search-hot-refresh")) ||
+        var recentRow = t("search-recent");
+        var rightTarget = (X.browseAddedCatalog && ot(t("search-added-filters"))) ||
+          (!X.searchQuery && recentRow && ot(recentRow)) ||
+          (X.searchQuery && t("search-sort")) ||
+          (pe && pe.querySelector(".search-hot-refresh")) ||
           (ue && ot(ue)) ||
           (pe && ot(pe));
         if (rightTarget) {
@@ -7882,9 +7890,10 @@
                 ? Aa("")
                 : "del" === e
                   ? Aa(X.searchQuery.slice(0, -1))
-                  : Pa();
+                  : (rememberSearch(X.searchQuery), Pa());
           };
         })(n[r].cls)),
+        bindMagicActivate(o),
         i.appendChild(o));
     }
     (ce.appendChild(i), (Be = []));
@@ -7933,6 +7942,39 @@
       };
       bindMagicActivate(hotRef);
     }
+    var addedButton = t("search-added");
+    addedButton._activate = function () {
+      X.browseAddedCatalog = true;
+      X.addedCatalogType = "all";
+      X.addedCatalogOrder = 1;
+      Pa();
+      rt(ot(t("search-added-filters")));
+    };
+    bindMagicActivate(addedButton);
+    var filterButtons = t("search-added-filters").querySelectorAll("button");
+    for (var filterIndex = 0; filterIndex < filterButtons.length; filterIndex++) {
+      var filterButton = filterButtons[filterIndex];
+      filterButton._activate = function () {
+        X.addedCatalogType = this.getAttribute("data-type");
+        qa([]);
+      };
+      filterButton._onMove = function (direction) {
+        var firstResult = direction === "down" && ot(he);
+        if (!firstResult) return !1;
+        rt(firstResult);
+        return !0;
+      };
+      bindMagicActivate(filterButton);
+    }
+    var sortButton = t("search-sort");
+    if (sortButton) {
+      sortButton._activate = function () {
+        if (X.browseAddedCatalog) X.addedCatalogOrder = X.addedCatalogOrder === 1 ? 2 : 1;
+        else X.searchOrder = ((X.searchOrder || 0) + 1) % searchOrderLabels.length;
+        Na(0, -1);
+      };
+      bindMagicActivate(sortButton);
+    }
     (Ia(),
       ue.classList.remove("is-active"),
       ve.classList.remove("is-active"),
@@ -7941,12 +7983,92 @@
   }
   function ka(t, a) {
     var n = e("div", "search-cell");
+    var card = xt(t, 0, 0, 222, 329, { gold: !0 });
+    if (t.nuvTuneMetadata) {
+      card.appendChild(e("span", "nuvtune-catalog-label", "Ficha NuvTune"));
+      card._activate = function () { openNuvTuneFicha(t, card); };
+      bindMagicActivate(card);
+    }
     return (
       i(n, (a % 5) * 246, 437 * Math.floor(a / 5), 246, 437),
-      n.appendChild(xt(t, 0, 0, 222, 329, { gold: !0 })),
+      n.appendChild(card),
       n.appendChild(e("div", "s-name", t.title)),
       n
     );
+  }
+  function openNuvTuneFicha(item, returnFocus) {
+    var overlay = e("div", "catalog-filter-dialog");
+    var panel = e("div", "catalog-filter-card");
+    var close = e("button", "search-sug-chip focusable", "Cerrar");
+    var lookup = e("button", "search-sug-chip focusable", "Buscar fuente de vídeo");
+    var status = e("p", "catalog-filter-sub", "Ficha del catálogo NuvTune.");
+    status.setAttribute("aria-live", "polite");
+    panel.appendChild(e("div", "catalog-filter-title", item.title));
+    panel.appendChild(e("div", "catalog-filter-sub", item.kind + (item.year ? " · " + item.year : "")));
+    panel.appendChild(status);
+    if (p.mode === "portal") panel.appendChild(lookup);
+    else status.textContent = "Esta ficha no incluye una fuente de vídeo.";
+    panel.appendChild(close);
+    overlay.appendChild(panel);
+    close._activate = function () { DialogManager.close("nuvTuneFicha"); };
+    bindMagicActivate(close);
+    var searching = false;
+    lookup._activate = function () {
+      if (searching) return;
+      searching = true;
+      status.textContent = "Buscando fuente en NuvTune…";
+      var id = "nt-" + (x(item) ? "s-" : "m-") + item.id.split(":").pop();
+      P("detail", { contentId: id }, function (error, response) {
+        if (!overlay.parentNode) return;
+        if (!error && response && response.returnValue !== false && response.item) {
+          var detail = T(response.item, 1);
+          detail.episodes = response.episodes || [];
+          detail.seasons = response.seasons || [];
+          detail.poster = item.poster || detail.poster;
+          detail._detailsLoaded = true;
+          DialogManager.close("nuvTuneFicha");
+          ba(detail);
+        } else lookupXuperVersion();
+      });
+    };
+    function lookupXuperVersion() {
+      status.textContent = "Buscando en XuperTV…";
+      P("search", { value: item.title }, function (error, response) {
+        if (!overlay.parentNode) return;
+        searching = false;
+        if (error || !response || response.returnValue === false) {
+          status.textContent = "No se pudo consultar XuperTV. Pulsa OK para reintentar.";
+          return;
+        }
+        var match = findNuvTunePortalMatch(item, response.items || []);
+        if (!match) {
+          status.textContent = "XuperTV no encontró una coincidencia inequívoca para este título y año.";
+          return;
+        }
+        DialogManager.close("nuvTuneFicha");
+        ba(match);
+      });
+    }
+    bindMagicActivate(lookup);
+    (t("app") || document.body).appendChild(overlay);
+    DialogManager.open("nuvTuneFicha", overlay, {
+      initialFocus: p.mode === "portal" ? lookup : close,
+      returnFocus: returnFocus,
+      fallbackFocus: function () { return me; },
+      onClose: function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
+    });
+  }
+  function findNuvTunePortalMatch(item, items) {
+    var identity = catalogIdentity(item.title, item.year, x(item));
+    if (!identity) return null;
+    var result = null;
+    for (var index = 0; index < items.length; index++) {
+      var candidate = T(items[index], index + 1);
+      if (catalogIdentity(candidate.title, candidate.year, x(candidate)) !== identity) continue;
+      if (result && result.id !== candidate.id) return null;
+      result = candidate;
+    }
+    return result;
   }
   function closeCatalogFilter(skipFocus) {
     if (window.DialogManager && window.DialogManager.isOpen("catalogFilter")) {
@@ -8172,6 +8294,52 @@
   function La() {
     (ce || _a(), lt("search"), X.searchQuery || Ia(), rt(me));
   }
+  var recentSearchKey = "xuper_recent_searches_v1";
+  function readRecentSearches() {
+    var saved = J(recentSearchKey, []);
+    return Array.isArray(saved) ? saved.filter(function (query) {
+      return typeof query === "string" && query.trim().length >= 2;
+    }).slice(0, 8) : [];
+  }
+  function rememberSearch(query) {
+    query = String(query || "").trim();
+    if (query.length < 2 || query.length > 120) return;
+    var normalized = o(query);
+    var recent = readRecentSearches().filter(function (saved) {
+      return o(saved) !== normalized;
+    });
+    recent.unshift(query);
+    K(recentSearchKey, recent.slice(0, 8));
+  }
+  function renderRecentSearches() {
+    var row = t("search-recent");
+    if (!row) return;
+    a(row);
+    var recent = readRecentSearches();
+    row.classList.toggle("is-active", recent.length > 0);
+    if (!recent.length) return;
+    row.appendChild(e("span", "search-sug-label", "Recientes"));
+    function appendChip(label, activate) {
+      var chip = e("button", "search-sug-chip focusable", label);
+      chip._activate = activate;
+      bindMagicActivate(chip);
+      row.appendChild(chip);
+    }
+    appendChip("Borrar búsquedas", function () {
+      K(recentSearchKey, []);
+      rt(me);
+      renderRecentSearches();
+    });
+    recent.forEach(function (query) {
+      appendChip(query, function () {
+        rememberSearch(query);
+        rt(me);
+        Aa(query);
+        var target = ot(he);
+        if (target) rt(target);
+      });
+    });
+  }
   function updateSearchSuggestions(query) {
     var sugContainer = t("search-suggestions");
     if (!sugContainer) return;
@@ -8212,7 +8380,11 @@
       (function (sugTitle) {
         var chip = e("button", "search-sug-chip focusable", sugTitle);
         chip._activate = function () {
+          rememberSearch(sugTitle);
+          rt(me);
           Aa(sugTitle);
+          var result = ot(he);
+          if (result) rt(result);
         };
         bindMagicActivate(chip);
         sugContainer.appendChild(chip);
@@ -8256,6 +8428,7 @@
   function Ia() {
     if (fe && !X.searchQuery) {
       a(fe);
+      renderRecentSearches();
       for (var e = Ma(), t = 0; t < e.length; t++) fe.appendChild(ka(e[t], t));
       wt();
     }
@@ -8292,11 +8465,101 @@
       ue && ue.classList.remove("is-active"),
       ve && ve.classList.remove("is-active"),
       pe && pe.classList.remove("is-hidden"));
+    X.searchSeq++;
+    X.searchBaseMatches = [];
+    X.searchSortedInput = null;
+    X.searchSortedItems = null;
+    renderRecentSearches();
+  }
+  function closeAddedCatalog() {
+    X.browseAddedCatalog = false;
+    Da();
+    ue.classList.remove("is-added-catalog");
+    Ia();
+    rt(t("search-added"));
+  }
+  var nuvTuneCatalog = null;
+  var nuvTuneCatalogLoading = false;
+
+  function loadNuvTuneCatalog() {
+    if (nuvTuneCatalog || nuvTuneCatalogLoading) return;
+    nuvTuneCatalogLoading = true;
+    var request = new XMLHttpRequest();
+    var finish = function () {
+      nuvTuneCatalogLoading = false;
+      if ("search" === X.screen && (X.browseAddedCatalog ||
+        (nuvTuneCatalog && X.searchQuery.trim().length >= 2))) {
+        qa(X.searchBaseMatches);
+      }
+    };
+    request.open("GET", "data/nuvtune-catalog.json?v=" + APP_VERSION, true);
+    request.onload = function () {
+      if (request.status === 0 || request.status === 200) {
+        try {
+          var rows = JSON.parse(request.responseText);
+          if (Array.isArray(rows)) {
+            rows.forEach(function (row) { row.push(o(row[2]), o(row[4])); });
+            nuvTuneCatalog = rows;
+          }
+        } catch (error) { }
+      }
+      finish();
+    };
+    request.onerror = finish;
+    request.ontimeout = finish;
+    request.timeout = 10000;
+    request.send();
+  }
+
+  function catalogIdentity(title, year, series) {
+    return title && /^[1-2]\d{3}$/.test(String(year)) ?
+      o(title).trim() + "|" + year + "|" + (series ? "s" : "m") : "";
+  }
+
+  function includeNuvTuneResults(items, query, catalogType) {
+    if (!nuvTuneCatalog || (!catalogType && query.length < 2)) return items;
+    var matches = items.slice();
+    var used = Object.create(null);
+    var playable = Object.create(null);
+    items.forEach(function (item) { used[item.id] = true; });
+    items.concat(l).forEach(function (item) {
+      var key = catalogIdentity(item.title, item.year, x(item));
+      if (key && !(key in playable)) playable[key] = item;
+      else if (key && playable[key] && playable[key].id !== item.id) playable[key] = null;
+    });
+    nuvTuneCatalog.forEach(function (row) {
+      if ((catalogType === "movies" && row[1]) || (catalogType === "series" && !row[1])) return;
+      if (row[6].indexOf(query) < 0 && row[7].indexOf(query) < 0) return;
+      var match = playable[catalogIdentity(row[2], row[3], row[1])];
+      var item = match || {
+        id: "nuvtune:" + (row[1] ? "serie:" : "pelicula:") + row[0],
+        title: row[2], year: row[3], kind: row[1] ? "serie" : "película",
+        poster: row[5] ? "https://image.tmdb.org/t/p/w500" + row[5] : "",
+        nuvTuneMetadata: true
+      };
+      if (!used[item.id]) {
+        matches.push(item);
+        used[item.id] = true;
+      }
+    });
+    return matches;
   }
   function Pa() {
     var e = X.searchQuery || "",
-      t = o(e.trim());
+      t = o(e.trim()),
+      searchSeq = ++X.searchSeq;
+    if (X.searchTimer) {
+      clearTimeout(X.searchTimer);
+      X.searchTimer = null;
+    }
+    if (X.browseAddedCatalog) {
+      updateSearchSuggestions("");
+      loadNuvTuneCatalog();
+      qa([]);
+      return;
+    }
     if (t) {
+      if (t.length >= 2) loadNuvTuneCatalog();
       updateSearchSuggestions(e.trim());
       var scoredMatches = [];
       var seenIds = {};
@@ -8340,15 +8603,13 @@
         a.push(scoredMatches[k].item);
       }
       if (
-        (qa(a),
-          X.searchTimer && clearTimeout(X.searchTimer),
-          "portal" === p.mode && t.length >= 2)
+        (qa(a), "portal" === p.mode && t.length >= 2)
       ) {
-        var s = ++X.searchSeq;
         X.searchTimer = setTimeout(function () {
+          X.searchTimer = null;
           P("search", { value: e.trim() }, function (e, t) {
             if (
-              s === X.searchSeq &&
+              searchSeq === X.searchSeq &&
               !e &&
               t &&
               !1 !== t.returnValue &&
@@ -8372,11 +8633,45 @@
     }
   }
   var Oa = 10;
+  var searchOrderLabels = ["Orden: relevancia", "Año: más reciente", "Año: más antiguo"];
+  function orderedSearchResults(items, order) {
+    if (!order) return items;
+    return items.map(function (item, index) {
+      return { item: item, index: index, year: parseInt(item.year, 10) || 0 };
+    }).sort(function (left, right) {
+      if (!left.year && right.year) return 1;
+      if (!right.year && left.year) return -1;
+      return (order === 1 ? right.year - left.year : left.year - right.year) || left.index - right.index;
+    }).map(function (entry) { return entry.item; });
+  }
   function qa(e) {
-    ((X.searchMatches = e || []), (X.searchPage = 0), Na(0, -1));
+    X.searchBaseMatches = e || [];
+    X.searchMatches = includeNuvTuneResults(X.searchBaseMatches, o(X.searchQuery.trim()),
+      X.browseAddedCatalog ? X.addedCatalogType : null);
+    X.searchPage = 0;
+    Na(0, -1);
   }
   function Na(e, t) {
-    var i = X.searchMatches || [];
+    var order = X.browseAddedCatalog ? X.addedCatalogOrder : X.searchOrder || 0;
+    var matches = X.searchMatches || [];
+    if (X.searchSortedInput !== matches || X.searchSortedOrder !== order) {
+      X.searchSortedInput = matches;
+      X.searchSortedOrder = order;
+      X.searchSortedItems = orderedSearchResults(matches, order);
+    }
+    var i = X.searchSortedItems;
+    var sort = document.getElementById("search-sort");
+    sort.textContent = searchOrderLabels[order];
+    ue.classList.toggle("is-added-catalog", !!X.browseAddedCatalog);
+    if (X.browseAddedCatalog) {
+      var filters = document.getElementById("search-added-filters").querySelectorAll("button");
+      for (var filterIndex = 0; filterIndex < filters.length; filterIndex++) {
+        filters[filterIndex].setAttribute("aria-pressed", filters[filterIndex].getAttribute("data-type") === X.addedCatalogType);
+      }
+    }
+    ve.querySelector(".search-empty-title").textContent = X.browseAddedCatalog && !nuvTuneCatalog
+      ? (nuvTuneCatalogLoading ? "Cargando catálogo…" : "No se pudo cargar el catálogo") : "No hay resultados";
+    var focusInResults = n(X.focus, "#search-result-grid");
     if (
       (pe.classList.add("is-hidden"),
         ue.classList.add("is-active"),
@@ -8385,7 +8680,7 @@
     )
       return (
         ve.classList.add("is-active"),
-        void (ge && (ge.textContent = ""))
+        void (ge && (ge.textContent = ""), focusInResults && rt(me))
       );
     ve.classList.remove("is-active");
     var r = Math.ceil(i.length / Oa),
@@ -8404,7 +8699,7 @@
         (r > 1 ? "  ·  Página " + (o + 1) + "/" + r : ""));
     for (var d = s; d < l; d++) {
       var c = d - s,
-        p = ka(T(i[d], d + 1), c),
+        p = ka(i[d].nuvTuneMetadata ? i[d] : T(i[d], d + 1), c),
         u = p.querySelector(".poster");
       (u &&
         (function (e, t) {
@@ -8416,12 +8711,13 @@
         })(c, c % 5),
         he.appendChild(p));
     }
+    wt();
     if (((he.style.height = "874px"), t >= 0)) {
       var v = he.querySelectorAll(".poster.focusable")[t];
       (v || (v = ot(he)), v && rt(v));
     } else if (
       "search" === X.screen &&
-      (n(X.focus, ".search-hot") || n(X.focus, ".search-results"))
+      (n(X.focus, ".search-hot") || focusInResults)
     ) {
       var f = ot(he);
       f && rt(f);

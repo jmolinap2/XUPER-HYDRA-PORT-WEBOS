@@ -18,6 +18,7 @@ function loadModule(e) {
   }
 }
 var magis = loadModule("./magis"),
+  nuvtune = loadModule("./nuvtune-sources"),
   proxy = loadModule("./proxy"),
   relay = loadModule("./ffmpeg-relay"),
   dnsx = loadModule("./dnsx"),
@@ -163,7 +164,7 @@ function resolveStream(e, r) {
         title: a.title || a.name || "",
         episodeNumber: a.episodeNumber || a.episodeIndex || 0,
       };
-    magis.resolve(a.contentId, a.seriesContentId, s, function (s, t) {
+    var onResolved = function (s, t) {
       if (s) return fail(e, s);
       var n =
           /hevc|h\.?265/i.test(t.codec || "") ||
@@ -234,7 +235,12 @@ function resolveStream(e, r) {
           });
         });
       }
-    });
+    };
+    if (nuvtune && nuvtune.validId(a.contentId)) {
+      var source = nuvtune.resolve(a.contentId);
+      return source ? onResolved(null, source) : fail(e, new Error("Fuente NuvTune no configurada para este título"));
+    }
+    magis.resolve(a.contentId, a.seriesContentId, s, onResolved);
   }
 }
 /* ---------------------------------------------------------------------------
@@ -487,6 +493,11 @@ function startHttpApi() {
     }
   }),
   service.register("detail", function (e) {
+    var id = e.payload && e.payload.contentId;
+    if (nuvtune && nuvtune.validId(id)) {
+      var detail = nuvtune.detail(id);
+      return detail ? respond(e, null, detail) : fail(e, new Error("Fuente NuvTune no configurada para este título"));
+    }
     if (needModule(e, magis, "./magis")) {
       var r = e.payload && e.payload.contentId;
       magis.detail(r, function (r, a) {
@@ -501,6 +512,8 @@ function startHttpApi() {
     resolveStream(e, !0);
   }),
   service.register("mediaInfo", function (e) {
+    var id = e.payload && e.payload.contentId;
+    if (nuvtune && nuvtune.validId(id)) return respond(e, null, { audio: [], subtitles: [] });
     if (needModule(e, magis, "./magis") && needModule(e, proxy, "./proxy")) {
       var r = e.payload || {};
       magis.mediaInfo(r.contentId, r.seriesContentId, function (r, a) {

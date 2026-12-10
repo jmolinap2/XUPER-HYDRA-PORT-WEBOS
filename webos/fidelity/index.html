@@ -6,9 +6,9 @@
      1920px design canvas; app.js scales that canvas to the actual display. -->
 <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Xuper Port webOS</title>
-<link rel="stylesheet" href="css/style.css?v=3.1.116">
-<link rel="stylesheet" href="css/ui-refresh.css?v=3.1.116">
-<link rel="stylesheet" href="css/clean.css?v=3.1.116">
+<link rel="stylesheet" href="css/style.css?v=3.1.121">
+<link rel="stylesheet" href="css/ui-refresh.css?v=3.1.121">
+<link rel="stylesheet" href="css/clean.css?v=3.1.121">
 <!-- webOS 1.0-3.5 polyfills for legacy WebKit / Chromium -->
 <script>
 if (typeof Symbol === 'undefined') {
@@ -102,7 +102,7 @@ if (!Array.prototype.findIndex) {
   <section id="screen-welcome" class="screen is-active">
     <div class="welcome-logo"><img src="images/logo-mark.png" alt="Xuper Port webOS"></div>
     <div class="welcome-name">Xuper Port webOS</div>
-    <div class="welcome-version">v3.1.116</div>
+    <div class="welcome-version">v3.1.121</div>
     <div class="welcome-loading"><img id="welcome-loading-img" alt="" src="assets/original/welcome/img_welcome_loading1.png"></div>
     <div class="welcome-free">100% GRATIS · Prohibida su venta · Grupo oficial: t.me/+9f4I_N2BqddkZGYx</div>
   </section>
@@ -144,10 +144,18 @@ if (!Array.prototype.findIndex) {
     <div class="search-hot" id="search-hot">
       <div class="search-hot-title">Búsqueda popular</div>
       <div class="search-hot-refresh">Actualizar</div>
+      <button type="button" class="search-hot-refresh search-added focusable" id="search-added">Catálogo añadido</button>
       <div class="search-hot-total">Total: <span>10</span></div>
+      <div class="search-suggestions search-recent" id="search-recent"></div>
       <div class="search-grid" id="search-hot-grid"></div>
     </div>
     <div class="search-results" id="search-results">
+      <div class="search-added-filters" id="search-added-filters" role="group" aria-label="Tipo de contenido">
+        <button type="button" class="search-sug-chip focusable" data-type="all">Todos</button>
+        <button type="button" class="search-sug-chip focusable" data-type="movies">Películas</button>
+        <button type="button" class="search-sug-chip focusable" data-type="series">Series</button>
+      </div>
+      <button type="button" class="search-sug-chip search-sort focusable" id="search-sort">Orden: relevancia</button>
       <div class="search-nav" id="search-nav"></div>
       <div class="search-suggestions" id="search-suggestions"></div>
       <div class="search-grid" id="search-result-grid"></div>
@@ -504,6 +512,6 @@ if (!Array.prototype.findIndex) {
 <script src="data/catalog.js"></script>
 <!-- Local, authorized VOD endpoint configuration.  Keep this file before app.js. -->
 <script src="config/api.js"></script>
-<script src="js/app.js?v=3.1.116"></script>
+<script src="js/app.js?v=3.1.121"></script>
 </body>
 </html>
