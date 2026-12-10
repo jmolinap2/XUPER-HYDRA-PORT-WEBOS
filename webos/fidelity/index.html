@@ -6,9 +6,9 @@
      1920px design canvas; app.js scales that canvas to the actual display. -->
 <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Xuper Port webOS</title>
-<link rel="stylesheet" href="css/style.css?v=3.1.121">
-<link rel="stylesheet" href="css/ui-refresh.css?v=3.1.121">
-<link rel="stylesheet" href="css/clean.css?v=3.1.121">
+<link rel="stylesheet" href="css/style.css?v=3.1.122">
+<link rel="stylesheet" href="css/ui-refresh.css?v=3.1.122">
+<link rel="stylesheet" href="css/clean.css?v=3.1.122">
 <!-- webOS 1.0-3.5 polyfills for legacy WebKit / Chromium -->
 <script>
 if (typeof Symbol === 'undefined') {
@@ -102,7 +102,7 @@ if (!Array.prototype.findIndex) {
   <section id="screen-welcome" class="screen is-active">
     <div class="welcome-logo"><img src="images/logo-mark.png" alt="Xuper Port webOS"></div>
     <div class="welcome-name">Xuper Port webOS</div>
-    <div class="welcome-version">v3.1.121</div>
+    <div class="welcome-version">v3.1.122</div>
     <div class="welcome-loading"><img id="welcome-loading-img" alt="" src="assets/original/welcome/img_welcome_loading1.png"></div>
     <div class="welcome-free">100% GRATIS · Prohibida su venta · Grupo oficial: t.me/+9f4I_N2BqddkZGYx</div>
   </section>
@@ -220,11 +220,11 @@ if (!Array.prototype.findIndex) {
           <div class="vod-infobar-title" id="vod-infobar-title"></div>
           <div class="vod-mode-badge" id="vod-mode-badge"></div>
           <div class="vod-infobar-tips">
-            <div class="vod-tip"><img src="assets/original/common/icon_info_exit.png" alt=""><span>Salir</span></div>
-            <div class="vod-tip"><img src="assets/original/common/icon_info_ok.png" alt=""><span>Pausa/Play</span></div>
-            <div class="vod-tip"><img src="assets/original/common/icon_info_back.png" alt=""><span>-10s</span></div>
-            <div class="vod-tip"><img src="assets/original/common/icon_info_fast.png" alt=""><span>+10s</span></div>
-            <div class="vod-tip"><img src="assets/original/common/icon_info_menu.png" alt=""><span>Ajustes (Abajo)</span></div>
+            <div class="vod-tip"><img src="assets/original/common/icon_info_exit.png" alt=""><span id="vod-tip-exit">Salir</span></div>
+            <div class="vod-tip"><img src="assets/original/common/icon_info_ok.png" alt=""><span id="vod-tip-ok">Pausa/Play</span></div>
+            <div class="vod-tip"><img src="assets/original/common/icon_info_back.png" alt=""><span id="vod-tip-left">-10s</span></div>
+            <div class="vod-tip"><img src="assets/original/common/icon_info_fast.png" alt=""><span id="vod-tip-right">+10s</span></div>
+            <div class="vod-tip"><img src="assets/original/common/icon_info_menu.png" alt=""><span id="vod-tip-down">Menú (Abajo)</span></div>
           </div>
         </div>
       </div>
@@ -512,6 +512,6 @@ if (!Array.prototype.findIndex) {
 <script src="data/catalog.js"></script>
 <!-- Local, authorized VOD endpoint configuration.  Keep this file before app.js. -->
 <script src="config/api.js"></script>
-<script src="js/app.js?v=3.1.121"></script>
+<script src="js/app.js?v=3.1.122"></script>
 </body>
 </html>

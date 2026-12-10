@@ -1,10 +1,10 @@
 {
-  "version": "3.1.121",
+  "version": "3.1.122",
   "name": "XuperTV",
   "minWebos": "1.0.0",
-  "ipkUrl": "https://github.com/cristianco7/XUPER-HYDRA-PORT-WEBOS/releases/download/v3.1.121/com.webosflux.xuptertv.fidelity_3.1.121_all.ipk",
-  "sha256": "f0d95c334859182e566ee7aa9fb7eb33a03e66d903e66e5df69dbb1264fc1575",
-  "changelog": "Adaptador para fuentes autorizadas de NuvTune por película, temporada y episodio.",
-  "releaseDate": "2026-12-09",
-  "releasedAt": "2026-12-09T05:00:00Z"
+  "ipkUrl": "https://github.com/jmolinap2/XUPER-HYDRA-PORT-WEBOS/releases/download/v3.1.122/com.webosflux.xuptertv.fidelity_3.1.122_all.ipk",
+  "sha256": "9899ef6e87cad0a411ca0b6045012b822ec3710c95f71a9294ac4eea6aaf7a18",
+  "changelog": "Reproductor: saltos de 10 s en la barra de progreso, la barra aparece siempre al adelantar o retroceder, la flecha abajo abre el menú en todos los casos, clic del puntero en la barra, guía de teclas coherente y los títulos terminados empiezan de cero.",
+  "releaseDate": "2026-12-10",
+  "releasedAt": "2026-12-10T05:00:00Z"
 }

@@ -4564,6 +4564,13 @@ body,
   border-radius: 6px !important;
 }
 
+/* La capa inferior ignora el puntero para no tapar el vídeo, pero la barra de
+   progreso debe recibir el clic del Magic Remote mientras está visible (su
+   ::before ya amplía la zona clicable 18 px arriba y abajo). */
+.player-vod-infobar.is-active .vod-seekbar {
+  pointer-events: auto !important;
+}
+
 .vod-seek-buffered {
   background: rgba(255, 255, 255, 0.35) !important;
   border-radius: 6px !important;
