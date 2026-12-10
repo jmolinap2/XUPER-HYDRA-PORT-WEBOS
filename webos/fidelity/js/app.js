@@ -2670,12 +2670,16 @@
             void (e.preventDefault && e.preventDefault())
           );
         if ("vod" === X.playerMode) {
-          if (X.focus === Pe && Ye) {
+          if (Ye) {
             if (37 === t)
               return (Br(-1), void (e.preventDefault && e.preventDefault()));
             if (39 === t)
               return (Br(1), void (e.preventDefault && e.preventDefault()));
-            if (38 === t || 40 === t)
+            /* ↓ abre siempre el menú, también desde la barra de progreso
+               (antes solo la cerraba y parecía que ↓ no respondía). */
+            if (40 === t)
+              return (Ur(!1), Pn(), void (e.preventDefault && e.preventDefault()));
+            if (38 === t)
               return (Ur(!1), void (e.preventDefault && e.preventDefault()));
           }
           if (37 === t)
@@ -10185,7 +10189,16 @@
   }
   function oi(e, t) {
     if (Ae && De && Oe) {
-      Ye && (e = Ze);
+      if (Ye) e = Ze;
+      else if (vodSeekPreview >= 0 && "vod" === X.playerMode) {
+        /* Salto pendiente: se muestra el destino hasta que el vídeo llega
+           (o 12 s como máximo), para que el reloj no vuelva atrás. */
+        vodSeekTarget < 0 &&
+          (Math.abs((Number(e) || 0) - vodSeekPreview) < 2.5 ||
+            Date.now() > vodSeekPreviewUntil)
+          ? (vodSeekPreview = -1)
+          : (e = vodSeekPreview);
+      }
       var a = ii(t);
       if (
         (!a &&
@@ -10246,24 +10259,6 @@
                   Re.classList.remove("is-active");
                 }, 900)))
               : Re.classList.remove("is-active")));
-  }
-  function li(e) {
-    if (xe) {
-      var t = xe.duration;
-      (isNaN(t) || t <= 0) && (t = 86400);
-      var a = xe.currentTime || 0,
-        i = Math.max(0, Math.min(t, a + e));
-      try {
-        xe.currentTime = i;
-      } catch (e) { }
-      ("live" === X.playerMode &&
-        ((liveGuardUntil = Date.now() + 8e3),
-          (liveGuardLastTime = i),
-          (liveGuardLastWall = Date.now())),
-        oi(i, xe.duration),
-        pi(),
-        si(e > 0 ? "forward" : "backward"));
-    }
   }
   function di() {
     if (xe)
@@ -10440,6 +10435,11 @@
         }
       }
     }
+    /* Un título ya terminado (a menos de 30 s del final) empieza de cero en
+       lugar de reabrirse en los créditos. */
+    var tDur = t ? Number(t.duration) || 0 : 0;
+    if (t && tDur > 0 && (Number(t.position) || 0) >= tDur - 30)
+      return void setResumePosition(0, null);
     if (t && e && String(t.id) === String(e.id)) {
       setResumePosition(Math.max(0, Number(t.position) || 0), {
         id: t.episodeId,
@@ -12146,13 +12146,13 @@
     if (typeof clientX !== "number" || isNaN(clientX)) return;
     var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     var targetTime = Math.max(0, Math.min(total - 2, Math.floor(ratio * total)));
-    var current = Vr();
-    var diff = targetTime - current;
-    if (Math.abs(diff) >= 1) {
-      li(diff);
-      oi(targetTime, total);
-    }
-    pi();
+    /* Destino absoluto: varios clics seguidos llevan al último punto clicado
+       (antes cada clic sumaba su salto al anterior). */
+    var current = vodSeekTarget >= 0 ? vodSeekTarget : Vr();
+    Ye && Ur(!1);
+    if (Math.abs(targetTime - current) >= 1)
+      vodSeekTo(targetTime, targetTime > current ? "forward" : "backward");
+    else pi();
     rt(Pe, !0);
   }
   function lr() {
@@ -12197,7 +12197,9 @@
               ? (Br(-1), !0)
               : "right" === e
                 ? (Br(1), !0)
-                : ("down" === e || "up" === e) && (Ur(!1), !0);
+                : "down" === e
+                  ? (Ur(!1), Pn(), !0)
+                  : "up" === e && (Ur(!1), !0);
           })),
         Pe &&
         Pe.parentNode &&
@@ -13386,8 +13388,8 @@
         }
         var step = Ir,
           e = Cr + (xe.currentTime || 0),
-          t = Math.max(0, e + Ir);
-        Ir = 0;
+          t = vodSeekTarget >= 0 ? vodSeekTarget : Math.max(0, e + Ir);
+        ((Ir = 0), (vodSeekTarget = -1));
         var a = ii(
           (X.playerItem && X.playerItem.duration) ||
           (X.playerEpisode && X.playerEpisode.duration) ||
@@ -13414,23 +13416,63 @@
           (qr = setTimeout(Nr, 12e3)));
         return;
       }
-      var n = (xe.currentTime || 0) + Ir;
-      Ir = 0;
+      /* Destino absoluto: el vídeo sigue avanzando durante la espera de 800 ms
+         y sumar el delta a la posición de ese momento se pasaba del destino. */
+      var n = vodSeekTarget >= 0 ? vodSeekTarget : (xe.currentTime || 0) + Ir;
+      ((Ir = 0), (vodSeekTarget = -1));
       var r = xe.duration || 0;
       (n < 0 && (n = 0), r > 0 && n > r - 1 && (n = r - 1));
       try {
         xe.currentTime = n;
       } catch (e) { }
-    } else Ir = 0;
+    } else ((Ir = 0), (vodSeekTarget = -1));
+  }
+  /* v3.1.120 — Saltos de VOD con una sola regla:
+     - Cada salto (◄ ►, avance/retroceso del control, puntero, OK en la barra)
+       fija un DESTINO ABSOLUTO. Antes se acumulaban deltas relativos a la
+       posición vieja: dos clics seguidos en la barra (50 % y 60 %) sumaban los
+       dos saltos y el vídeo terminaba casi al final.
+     - La barra de progreso aparece SIEMPRE al saltar y muestra el destino al
+       instante, también en Modo Normal (antes solo en Modo Fluido: en Normal
+       el reloj quedaba quieto y el salto llegaba de golpe al soltar la tecla).
+     - El vídeo se mueve 800 ms después de la última pulsación, como antes, para
+       no reiniciar el relay de Modo Fluido en cada toque.
+     TV en vivo conserva su camino anterior sin cambios. */
+  var vodSeekTarget = -1,
+    vodSeekPreview = -1,
+    vodSeekPreviewUntil = 0;
+  function showVodBarForSeek() {
+    X.infobar && Me && Me.classList.contains("is-active") ? ci() : pi();
+  }
+  function vodSeekTo(target, dir) {
+    var total = Hr();
+    ((target = Math.max(0, Number(target) || 0)),
+      total > 0 && target > total - 2 && (target = Math.max(0, total - 2)));
+    var now = Vr();
+    ((vodSeekTarget = target),
+      (Ir = target - now || (dir === "backward" ? -1e-3 : 1e-3)),
+      (vodSeekPreview = target),
+      (vodSeekPreviewUntil = Date.now() + 12e3),
+      showVodBarForSeek(),
+      oi(target, total),
+      br && jr("Buscando " + ai(target) + "…"),
+      Er && clearTimeout(Er),
+      (Er = setTimeout(Rr, 800)),
+      si(dir || (target >= now ? "forward" : "backward")),
+      setTimeout(function () {
+        si("none");
+      }, 600));
   }
   function li(e) {
     if (!xe) return;
-    /* Modo Fluido no es seekable dentro del pipe (Accept-Ranges: none): el
-       salto se resuelve en Rr() reiniciando el relay en la posición destino.
-       El aviso se muestra ya para que la TV no parezca congelada. */
-    if (br && "vod" === X.playerMode) {
-      var target = Math.max(0, Math.min(Hr() || 86400, Vr() + e));
-      (jr("Buscando " + ai(target) + "…"), pi());
+    if ("vod" === X.playerMode) {
+      var base =
+        vodSeekTarget >= 0
+          ? vodSeekTarget
+          : vodSeekPreview >= 0
+            ? vodSeekPreview
+            : Vr();
+      return void vodSeekTo(base + e, e > 0 ? "forward" : "backward");
     }
     ((Ir += e),
       Er && clearTimeout(Er),
@@ -13457,8 +13499,10 @@
       var t = Ze,
         a = Vr();
       ((Ye = !1),
+        clearScrubIdle(),
         Pe && Pe.classList.remove("is-scrubbing"),
-        e && Math.abs(t - a) >= 1 && li(t - a),
+        updateVodTips(),
+        e && Math.abs(t - a) >= 1 && vodSeekTo(t, t > a ? "forward" : "backward"),
         /* Muestra de inmediato el destino elegido: en Modo Fluido el <video>
            reinicia su currentTime en 0 y Vr() volvería a sumar la posición
            vieja hasta que arranca el relay. */
@@ -13470,20 +13514,69 @@
   function Fr() {
     var e = Hr();
     Pe && e
-      ? ((Ze = Math.max(0, Math.min(e - 1, Vr()))),
+      ? ((Ze = Math.max(
+          0,
+          Math.min(e - 1, vodSeekPreview >= 0 ? vodSeekPreview : Vr())
+        )),
         (Ye = !0),
+        (seekStepRun = 0),
         Pe.classList.add("is-scrubbing"),
         pi(),
         X.infoTimer && (clearTimeout(X.infoTimer), (X.infoTimer = null)),
         oi(Ze, e),
-        rt(Pe))
+        rt(Pe),
+        updateVodTips(),
+        armScrubIdle())
       : pi();
   }
+  /* Paso en la barra de progreso: 10 s por pulsación; si se mantiene o repite
+     la flecha en el mismo sentido, acelera a 30 s, 60 s y por último el 5 % de
+     la duración (entre 60 y 300 s). Antes cada pulsación saltaba siempre el
+     5 %: 90 s en un capítulo de 30 min y 5 min en una película de 2 h. */
+  var seekStepLastAt = 0,
+    seekStepRun = 0,
+    seekStepDir = 0,
+    scrubIdleTimer = null;
   function Br(e) {
     var t = Hr();
     if (Ye && t) {
-      var a = Math.max(60, Math.min(300, Math.round(0.05 * t)));
-      oi((Ze = Math.max(0, Math.min(t - 1, Ze + e * a))), t);
+      var now = Date.now();
+      ((seekStepRun =
+        now - seekStepLastAt < 450 && seekStepDir === e ? seekStepRun + 1 : 0),
+        (seekStepLastAt = now),
+        (seekStepDir = e));
+      var a =
+        seekStepRun < 4
+          ? 10
+          : seekStepRun < 10
+            ? 30
+            : seekStepRun < 20
+              ? 60
+              : Math.max(60, Math.min(300, Math.round(0.05 * t)));
+      (oi((Ze = Math.max(0, Math.min(t - 1, Ze + e * a))), t), armScrubIdle());
+    }
+  }
+  /* La barra de progreso se cierra sola (sin mover el vídeo) tras 8 s sin
+     tocar nada; antes quedaba abierta indefinidamente. */
+  function clearScrubIdle() {
+    scrubIdleTimer && (clearTimeout(scrubIdleTimer), (scrubIdleTimer = null));
+  }
+  function armScrubIdle() {
+    (clearScrubIdle(),
+      (scrubIdleTimer = setTimeout(function () {
+        ((scrubIdleTimer = null), Ye && "player" === X.screen && Ur(!1));
+      }, 8e3)));
+  }
+  /* La guía inferior dice lo que hace cada tecla en ese momento. */
+  var vodTipText = {
+    normal: { exit: "Salir", ok: "Pausa/Play", left: "-10s", right: "+10s", down: "Menú (Abajo)" },
+    scrub: { exit: "Cancelar", ok: "Ir aquí", left: "Retroceder", right: "Avanzar", down: "Menú (Abajo)" },
+  };
+  function updateVodTips() {
+    var m = Ye ? vodTipText.scrub : vodTipText.normal;
+    for (var k in m) {
+      var el = t("vod-tip-" + k);
+      el && el.textContent !== m[k] && (el.textContent = m[k]);
     }
   }
   function zr(skipAbort) {
@@ -13506,6 +13599,10 @@
       si("none"),
       ri(),
       Er && (clearTimeout(Er), (Er = null), (Ir = 0)),
+      (vodSeekTarget = -1),
+      (vodSeekPreview = -1),
+      Ye && ((Ye = !1), Pe && Pe.classList.remove("is-scrubbing"), updateVodTips()),
+      clearScrubIdle(),
       Nr(),
       (wr = !1),
       (br = ""),
